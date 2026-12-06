@@ -108,8 +108,13 @@ hr.rainbow {
 
 /* ------------------------------------------------------------ flip clock */
 
-.clock-box {
+.clock-wrap {
+  position: relative;
   margin-top: 16px;
+}
+
+.clock-box {
+  position: relative; /* covers the peeking smiley */
   padding: 12px 6px 10px;
   background: #c0c0c0;
   border: 4px outset #f0f0f0;
@@ -128,17 +133,56 @@ hr.rainbow {
   font-size: 1.5rem;
 }
 
+.when-passive {
+  display: none;
+  color: #0a7d00;
+}
+
+.is-passive .when-passive,
 .is-retired .when-retired {
   display: block;
 }
 
-.is-retired .when-working {
+.is-passive .when-working,
+.is-retired .when-working,
+.is-retired .when-passive {
   display: none;
 }
 
 .deadline {
   margin: 12px 0 0;
   font-size: 0.95rem;
+}
+
+.deadline + .deadline {
+  margin-top: 4px;
+}
+
+/* the smiley hiding behind the clock box */
+
+.peeker {
+  --size: clamp(46px, 11vw, 64px);
+  position: absolute;
+  /* fully hidden behind the top edge until the script picks a spot */
+  left: 50%;
+  top: 0;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  /* rotated so that "up" points away from the box, then pulled back behind it */
+  transform: rotate(var(--turn, 0deg)) translateY(62%);
+  transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.6, 1);
+  pointer-events: none;
+}
+
+.peeker.out {
+  transform: rotate(var(--turn, 0deg)) translateY(-18%);
+}
+
+.peeker svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .clock {
@@ -424,6 +468,27 @@ footer {
 .present {
   width: min(36vw, 150px);
   overflow: visible;
+}
+
+.fx-presents {
+  margin-top: 60px; /* room for the flying lids */
+  font-weight: bold;
+  color: #d40000;
+}
+
+.fx-presents p {
+  margin: 4px 0 0;
+}
+
+.present-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(6px, 3vw, 26px);
+}
+
+.fx-presents .present {
+  width: min(26vw, 130px);
 }
 
 .present-button:hover .present {

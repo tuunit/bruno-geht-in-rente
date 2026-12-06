@@ -1,7 +1,6 @@
 // Seasonal special effects. Every effect is a function that builds its SVG/DOM
 // and returns a cleanup function.
 
-import { RETIREMENT_DATE } from '../config';
 import { clockOffset } from './flipclock';
 import { OCCASIONS, type Occasion } from './occasions';
 
@@ -117,6 +116,23 @@ function christmas(): () => void {
   return setMessage('🎄 Frohe Weihnachten, Bruno!!! 🎄');
 }
 
+/** Bescherung: three presents under the clocks on Christmas Eve. */
+function presents(): () => void {
+  const stage = document.getElementById('fx-stage')!;
+  const box = el('div', 'fx-presents', '<div class="present-row"></div><p class="blink">&gt;&gt; Klick die Geschenke an! &lt;&lt;</p>');
+  const gifts = [
+    presentButton(['#e0202a', '#7a0a10', '#ff4d55', '#2fbf3a', '#157a1d']),
+    presentButton(['#1f9d3a', '#0b5a1c', '#3fc45c', '#ffe600', '#b39b00']),
+    presentButton(['#f2f2f2', '#8d8da8', '#ffffff', '#e0202a', '#7a0a10'], '#ffb3b8'),
+  ];
+  box.firstElementChild!.append(...gifts.map((gift) => gift.button));
+  stage.append(box);
+  return () => {
+    gifts.forEach((gift) => gift.dispose());
+    box.remove();
+  };
+}
+
 // --------------------------------------------------------------- birthday --
 
 const CAKE_SVG = `
@@ -138,29 +154,28 @@ const CAKE_SVG = `
     .join('')}
 </svg>`;
 
-const PRESENT_SVG = `
+/** [box, box outline, lid, ribbon, ribbon outline] */
+type PresentColors = [string, string, string, string, string];
+const BIRTHDAY_PRESENT: PresentColors = ['#2f6bff', '#12327f', '#4d84ff', '#ffe600', '#b39b00'];
+
+const presentSvg = ([box, outline, lid, ribbon, ribbonOutline]: PresentColors, dots: string) => `
 <svg class="present" viewBox="0 0 180 190" aria-hidden="true">
-  <rect x="22" y="78" width="136" height="104" rx="4" fill="#2f6bff" stroke="#12327f" stroke-width="4"/>
-  <rect x="78" y="78" width="24" height="104" fill="#ffe600" stroke="#b39b00" stroke-width="3"/>
-  <g fill="#fff" opacity=".85"><circle cx="45" cy="105" r="5"/><circle cx="130" cy="120" r="5"/><circle cx="52" cy="155" r="5"/><circle cx="138" cy="162" r="5"/></g>
+  <rect x="22" y="78" width="136" height="104" rx="4" fill="${box}" stroke="${outline}" stroke-width="4"/>
+  <rect x="78" y="78" width="24" height="104" fill="${ribbon}" stroke="${ribbonOutline}" stroke-width="3"/>
+  <g fill="${dots}" opacity=".85"><circle cx="45" cy="105" r="5"/><circle cx="130" cy="120" r="5"/><circle cx="52" cy="155" r="5"/><circle cx="138" cy="162" r="5"/></g>
   <g class="present-lid">
-    <rect x="12" y="54" width="156" height="30" rx="4" fill="#4d84ff" stroke="#12327f" stroke-width="4"/>
-    <rect x="76" y="54" width="28" height="30" fill="#ffe600" stroke="#b39b00" stroke-width="3"/>
-    <path d="M90 54C60 20 34 22 40 40s30 16 50 14zM90 54c30-34 56-32 50-14s-30 16-50 14z" fill="#ffe600" stroke="#b39b00" stroke-width="3"/>
-    <circle cx="90" cy="52" r="8" fill="#ffd000" stroke="#b39b00" stroke-width="3"/>
+    <rect x="12" y="54" width="156" height="30" rx="4" fill="${lid}" stroke="${outline}" stroke-width="4"/>
+    <rect x="76" y="54" width="28" height="30" fill="${ribbon}" stroke="${ribbonOutline}" stroke-width="3"/>
+    <path d="M90 54C60 20 34 22 40 40s30 16 50 14zM90 54c30-34 56-32 50-14s-30 16-50 14z" fill="${ribbon}" stroke="${ribbonOutline}" stroke-width="3"/>
+    <circle cx="90" cy="52" r="8" fill="${ribbon}" stroke="${ribbonOutline}" stroke-width="3"/>
   </g>
 </svg>`;
 
-function birthday(): () => void {
-  const stage = document.getElementById('fx-stage')!;
-  const party = el(
-    'div',
-    'fx-birthday',
-    `${CAKE_SVG}<button type="button" class="present-button" aria-label="Geschenk öffnen">${PRESENT_SVG}<span class="blink">&gt;&gt; Klick mich! &lt;&lt;</span></button>`,
-  );
-  stage.append(party);
-
-  const button = party.querySelector<HTMLButtonElement>('.present-button')!;
+/** A present that pops its lid and throws confetti when clicked. */
+function presentButton(colors: PresentColors, dots = '#fff', label = ''): { button: HTMLButtonElement; dispose: () => void } {
+  const button = el('button', 'present-button', presentSvg(colors, dots) + label) as HTMLButtonElement;
+  button.type = 'button';
+  button.setAttribute('aria-label', 'Geschenk öffnen');
   let closeTimer = 0;
   button.addEventListener('click', () => {
     const box = button.querySelector('svg')!.getBoundingClientRect();
@@ -169,10 +184,19 @@ function birthday(): () => void {
     window.clearTimeout(closeTimer);
     closeTimer = window.setTimeout(() => button.classList.remove('open'), 3500);
   });
+  return { button, dispose: () => window.clearTimeout(closeTimer) };
+}
+
+function birthday(): () => void {
+  const stage = document.getElementById('fx-stage')!;
+  const party = el('div', 'fx-birthday', CAKE_SVG);
+  const present = presentButton(BIRTHDAY_PRESENT, '#fff', '<span class="blink">&gt;&gt; Klick mich! &lt;&lt;</span>');
+  party.append(present.button);
+  stage.append(party);
 
   const unMessage = setMessage('🎂 Alles Gute zum Geburtstag, Bruno!!! 🎂');
   return () => {
-    window.clearTimeout(closeTimer);
+    present.dispose();
     party.remove();
     unMessage();
   };
@@ -530,34 +554,38 @@ function vatertag(): () => void {
 const APRIL_SECONDS_PER_DAY = 30;
 
 /**
- * One extra day (on the clock and the deadline) for every 30 seconds since local midnight,
+ * One extra day (on the clocks and their deadlines) for every 30 seconds since local midnight,
  * so every visitor sees the same number. The rest of the clock keeps counting down.
  */
 function april(): () => void {
-  const deadline = document.getElementById('deadline-date')!;
-  const original = deadline.textContent;
   const format = new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeZone: 'Europe/Berlin' });
-  const target = new Date(RETIREMENT_DATE);
-  const extra = el('span', 'deadline-extra');
-  deadline.after(extra);
+  const deadlines = Array.from(document.querySelectorAll<HTMLElement>('.deadline-date')).map((node) => {
+    const extra = el('span', 'deadline-extra');
+    node.after(extra);
+    return { node, extra, original: node.textContent, target: new Date(node.dataset.date!) };
+  });
   const update = () => {
     const now = new Date();
     const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const days = Math.floor((now.getTime() - midnight.getTime()) / (APRIL_SECONDS_PER_DAY * 1000));
     if (days === clockOffset.days) return;
     clockOffset.days = days;
-    const shifted = new Date(target);
-    shifted.setDate(target.getDate() + days);
-    deadline.textContent = format.format(shifted);
-    extra.textContent = days > 0 ? ` + ${days} ${days === 1 ? 'Tag' : 'Tage'}` : '';
+    for (const { node, extra, target } of deadlines) {
+      const shifted = new Date(target);
+      shifted.setDate(target.getDate() + days);
+      node.textContent = format.format(shifted);
+      extra.textContent = days > 0 ? ` + ${days} ${days === 1 ? 'Tag' : 'Tage'}` : '';
+    }
   };
   update();
   const interval = window.setInterval(update, 500);
   return () => {
     window.clearInterval(interval);
     clockOffset.days = 0;
-    deadline.textContent = original;
-    extra.remove();
+    for (const { node, extra, original } of deadlines) {
+      node.textContent = original;
+      extra.remove();
+    }
   };
 }
 
@@ -566,6 +594,7 @@ function april(): () => void {
 const EFFECTS: Record<EffectName, () => () => void> = {
   snow,
   christmas,
+  presents,
   birthday,
   easter,
   weekend,

@@ -1,7 +1,8 @@
-import { RETIREMENT_DATE } from '../config';
+import { RETIREMENT_DATE, WORK_END_DATE } from '../config';
 import { EFFECT_NAMES, activeEffects, confetti, disable, enable, setActive, type EffectName } from './effects';
 import { now, startFlipClock, timeShift } from './flipclock';
 import { occasionsFor } from './occasions';
+import { startPeeker } from './peeker';
 
 // Aliases so the German names work too: ?effect=weihnachten
 const ALIASES: Record<string, EffectName> = {
@@ -9,6 +10,9 @@ const ALIASES: Record<string, EffectName> = {
   xmas: 'christmas',
   schnee: 'snow',
   geburtstag: 'birthday',
+  geschenke: 'presents',
+  bescherung: 'presents',
+  heiligabend: 'presents',
   ostern: 'easter',
   wochenende: 'weekend',
   freitag: 'weekend',
@@ -44,7 +48,12 @@ function parseDate(input: string): Date | null {
 // --- clock -----------------------------------------------------------------
 
 const target = new Date(RETIREMENT_DATE);
-startFlipClock(document.getElementById('clock')!, target, (retired) => (retired ? enable : disable)('rente'));
+// one clock, two stages: first until the last day at work, then it starts over and counts the passive time until the pension
+startFlipClock(document.getElementById('clock')!, [new Date(WORK_END_DATE), target], (reached) => {
+  document.body.classList.toggle('is-passive', reached === 1);
+  (reached === 2 ? enable : disable)('rente');
+});
+startPeeker(document.getElementById('peeker')!);
 
 // --- effects: real date, unless overridden by ?effect= / ?date= -------------
 

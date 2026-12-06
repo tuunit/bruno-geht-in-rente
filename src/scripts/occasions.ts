@@ -3,6 +3,7 @@ import { BIRTHDAY, EASTER_DAYS_AFTER, EASTER_DAYS_BEFORE } from '../config';
 export const OCCASIONS = [
   'snow',
   'christmas',
+  'presents',
   'birthday',
   'easter',
   'weekend',
@@ -41,9 +42,10 @@ export function occasionsFor(date: Date): Occasion[] {
   const today = day(y, date.getMonth() + 1, date.getDate());
   const result: Occasion[] = [];
 
-  // snow all December, the Christmas banner only on the 24th, 25th and 26th
+  // snow all December, the Christmas banner only on the 24th, 25th and 26th, presents on the 24th
   if (date.getMonth() === 11) result.push('snow');
   if (today >= day(y, 12, 24) && today <= day(y, 12, 26)) result.push('christmas');
+  if (today === day(y, 12, 24)) result.push('presents');
 
   if (date.getMonth() + 1 === BIRTHDAY.month && date.getDate() === BIRTHDAY.day) result.push('birthday');
 

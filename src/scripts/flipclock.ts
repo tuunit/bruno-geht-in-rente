@@ -52,7 +52,11 @@ function setDigit(el: HTMLElement, value: string) {
   );
 }
 
-export function startFlipClock(root: HTMLElement, target: Date, onRetiredChange: (retired: boolean) => void) {
+/**
+ * Counts down to the first of `targets` (ascending) that is still in the future, so the clock starts over
+ * for the next one. `onStageChange` gets the number of targets already reached.
+ */
+export function startFlipClock(root: HTMLElement, targets: Date[], onStageChange: (reached: number) => void) {
   const groups = {} as Record<Unit, HTMLElement>;
   root.textContent = '';
   for (const unit of Object.keys(LABELS) as Unit[]) {
@@ -75,10 +79,12 @@ export function startFlipClock(root: HTMLElement, target: Date, onRetiredChange:
     Array.from(digits.children).forEach((el, i) => setDigit(el as HTMLElement, text[i]));
   };
 
-  let done = false;
+  let stage = -1;
   const tick = () => {
-    const left = Math.max(0, Math.floor((target.getTime() - now()) / 1000));
-    const days = Math.floor(left / 86400) + clockOffset.days;
+    const time = now();
+    const reached = targets.filter((target) => target.getTime() <= time).length;
+    const left = reached < targets.length ? Math.floor((targets[reached].getTime() - time) / 1000) : 0;
+    const days = Math.floor(left / 86400) + (reached < targets.length ? clockOffset.days : 0);
     show('days', days, 3);
     show('hours', Math.floor(left / 3600) % 24, 2);
     show('minutes', Math.floor(left / 60) % 60, 2);
@@ -87,9 +93,9 @@ export function startFlipClock(root: HTMLElement, target: Date, onRetiredChange:
       'aria-label',
       `Noch ${days} Tage, ${Math.floor(left / 3600) % 24} Stunden, ${Math.floor(left / 60) % 60} Minuten`,
     );
-    if ((left === 0) !== done) {
-      done = left === 0;
-      onRetiredChange(done);
+    if (reached !== stage) {
+      stage = reached;
+      onStageChange(reached);
     }
   };
   tick();

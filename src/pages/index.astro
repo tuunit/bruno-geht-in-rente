@@ -1,12 +1,13 @@
 ---
 import '../styles/global.css';
-import { RETIREMENT_DATE, RETIREMENT_PLANS } from '../config';
+import { RETIREMENT_DATE, RETIREMENT_PLANS, WORK_END_DATE } from '../config';
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const retirementDay = new Intl.DateTimeFormat('de-DE', {
-  dateStyle: 'long',
-  timeZone: 'Europe/Berlin',
-}).format(new Date(RETIREMENT_DATE));
+const dayFormat = new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeZone: 'Europe/Berlin' });
+// the passive time starts at midnight, so the last day at work is the day that ends there
+const lastWorkDate = new Date(new Date(WORK_END_DATE).getTime() - 1);
+const lastWorkDay = dayFormat.format(lastWorkDate);
+const retirementDay = dayFormat.format(new Date(RETIREMENT_DATE));
 const description = `Der offizielle Countdown: Am ${retirementDay} geht Bruno in Rente!`;
 ---
 
@@ -36,14 +37,24 @@ const description = `Der offizielle Countdown: Am ${retirementDay} geht Bruno in
 
       <div id="fx-message" aria-live="polite"></div>
 
-      <section class="clock-box">
-        <p class="clock-title when-working">So lange muss Bruno noch arbeiten:</p>
-        <p class="clock-title when-retired blink">!!! BRUNO IST IN RENTE !!!</p>
-        <div id="clock" class="clock" role="timer">
-          <noscript>Bitte JavaScript einschalten, sonst bleibt die Uhr stehen (und Bruno muss ewig arbeiten).</noscript>
-        </div>
-        <p class="deadline">Stichtag: <b id="deadline-date">{retirementDay}</b></p>
-      </section>
+      <div class="clock-wrap">
+        <div id="peeker" class="peeker" aria-hidden="true"></div>
+        <section class="clock-box">
+          <p class="clock-title when-working">So lange muss Bruno noch arbeiten:</p>
+          <p class="clock-title when-passive">Passive Zeit!!! So lange noch bis zur Rente:</p>
+          <p class="clock-title when-retired blink">!!! BRUNO IST IN RENTE !!!</p>
+          <div id="clock" class="clock" role="timer">
+            <noscript>Bitte JavaScript einschalten, sonst bleibt die Uhr stehen (und Bruno muss ewig arbeiten).</noscript>
+          </div>
+          <p class="deadline">
+            Letzter Arbeitstag:{' '}
+            <b class="deadline-date" data-date={lastWorkDate.toISOString()}>{lastWorkDay}</b>
+          </p>
+          <p class="deadline">
+            Stichtag für die Rente: <b class="deadline-date" data-date={RETIREMENT_DATE}>{retirementDay}</b>
+          </p>
+        </section>
+      </div>
 
       <div id="fx-stage"></div>
 
