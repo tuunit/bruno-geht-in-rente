@@ -1,0 +1,68 @@
+---
+import '../styles/global.css';
+import { RETIREMENT_DATE, RETIREMENT_PLANS } from '../config';
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const retirementDay = new Intl.DateTimeFormat('de-DE', {
+  dateStyle: 'long',
+  timeZone: 'Europe/Berlin',
+}).format(new Date(RETIREMENT_DATE));
+const description = `Der offizielle Countdown: Am ${retirementDay} geht Bruno in Rente!`;
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bruno geht in Rente!!! - Der offizielle Countdown</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content="Bruno geht in Rente!!!" />
+    <meta property="og:description" content={description} />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+  </head>
+  <body>
+    <marquee class="ticker" scrollamount="6">
+      +++ Willkommen auf der offiziellen Bruno-geht-in-Rente-Homepage +++ Durchhalten, Bruno!!! +++ Bald ist
+      es geschafft +++ Diese Seite wird ständig aktualisiert (jede Sekunde!) +++
+    </marquee>
+
+    <main class="page">
+      <header>
+        <p class="stars" aria-hidden="true">★ ☆ ★ ☆ ★</p>
+        <h1>Bruno geht in Rente!</h1>
+        <p class="subtitle">~ Der offizielle Countdown zum wohlverdienten Ruhestand ~</p>
+      </header>
+
+      <div id="fx-message" aria-live="polite"></div>
+
+      <section class="clock-box">
+        <p class="clock-title when-working">Noch so lange muss Bruno arbeiten:</p>
+        <p class="clock-title when-retired blink">!!! BRUNO IST IN RENTE !!!</p>
+        <div id="clock" class="clock" role="timer">
+          <noscript>Bitte JavaScript einschalten, sonst bleibt die Uhr stehen (und Bruno muss ewig arbeiten).</noscript>
+        </div>
+        <p class="deadline">Stichtag: <b id="deadline-date">{retirementDay}</b></p>
+      </section>
+
+      <div id="fx-stage"></div>
+
+      <hr class="rainbow" />
+
+      <section class="plans">
+        <h2>Brunos Pläne für die Rente</h2>
+        <ul>
+          {RETIREMENT_PLANS.map((plan) => <li>{plan}</li>)}
+        </ul>
+      </section>
+
+      <footer>
+        <p class="small">© Brunos Fanclub · Alle Angaben ohne Gewähr · Keine Haftung für vorzeitige Urlaubsgefühle</p>
+      </footer>
+    </main>
+
+    <script>
+      import '../scripts/main';
+    </script>
+  </body>
+</html>
