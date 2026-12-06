@@ -81,7 +81,7 @@ export function confetti(x: number, y: number, count = 70, spread = 70, power = 
   }
 }
 
-// -------------------------------------------------------------- christmas --
+// ------------------------------------------------------- snow & christmas --
 
 function snowflakeSvg(variant: number): string {
   const arm =
@@ -97,7 +97,7 @@ function snowflakeSvg(variant: number): string {
   );
 }
 
-function christmas(): () => void {
+function snow(): () => void {
   const layer = el('div', 'fx-layer fx-snow');
   layer.setAttribute('aria-hidden', 'true');
   const count = isSmall() ? 22 : 45;
@@ -110,11 +110,11 @@ function christmas(): () => void {
     layer.append(flake);
   }
   document.body.append(layer);
-  const unMessage = setMessage('❄ Frohe Weihnachtszeit, Bruno! ❄');
-  return () => {
-    layer.remove();
-    unMessage();
-  };
+  return () => layer.remove();
+}
+
+function christmas(): () => void {
+  return setMessage('🎄 Frohe Weihnachten, Bruno!!! 🎄');
 }
 
 // --------------------------------------------------------------- birthday --
@@ -564,6 +564,7 @@ function april(): () => void {
 // ---------------------------------------------------------------- manager --
 
 const EFFECTS: Record<EffectName, () => () => void> = {
+  snow,
   christmas,
   birthday,
   easter,

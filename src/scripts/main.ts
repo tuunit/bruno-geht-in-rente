@@ -7,8 +7,7 @@ import { occasionsFor } from './occasions';
 const ALIASES: Record<string, EffectName> = {
   weihnachten: 'christmas',
   xmas: 'christmas',
-  snow: 'christmas',
-  schnee: 'christmas',
+  schnee: 'snow',
   geburtstag: 'birthday',
   ostern: 'easter',
   wochenende: 'weekend',
@@ -102,7 +101,7 @@ const bruno = {
         "  bruno.date('2027-10-06') so tun, als wäre dieser Tag",
         '  bruno.reset()            zurück zum echten Datum',
         '  bruno.confetti()         einfach so',
-        'Oder per URL: ?effect=christmas,birthday  /  ?effect=none  /  ?date=2027-12-24',
+        'Oder per URL: ?effect=snow,birthday  /  ?effect=none  /  ?date=2027-12-24',
       ].join('\n'),
     );
   },

@@ -1,6 +1,7 @@
 import { BIRTHDAY, EASTER_DAYS_AFTER, EASTER_DAYS_BEFORE } from '../config';
 
 export const OCCASIONS = [
+  'snow',
   'christmas',
   'birthday',
   'easter',
@@ -15,13 +16,6 @@ export const OCCASIONS = [
 export type Occasion = (typeof OCCASIONS)[number];
 
 const day = (y: number, m: number, d: number) => new Date(y, m - 1, d).getTime();
-
-/** First Sunday of Advent: three weeks before the last Sunday on or before Dec 24. */
-export function firstAdvent(year: number): Date {
-  const d = new Date(year, 11, 24);
-  d.setDate(24 - d.getDay() - 21);
-  return d;
-}
 
 /** Easter Sunday (anonymous Gregorian algorithm). */
 export function easterSunday(year: number): Date {
@@ -47,7 +41,9 @@ export function occasionsFor(date: Date): Occasion[] {
   const today = day(y, date.getMonth() + 1, date.getDate());
   const result: Occasion[] = [];
 
-  if (today >= firstAdvent(y).getTime() && today <= day(y, 12, 26)) result.push('christmas');
+  // snow all December, the Christmas banner only on the 24th, 25th and 26th
+  if (date.getMonth() === 11) result.push('snow');
+  if (today >= day(y, 12, 24) && today <= day(y, 12, 26)) result.push('christmas');
 
   if (date.getMonth() + 1 === BIRTHDAY.month && date.getDate() === BIRTHDAY.day) result.push('birthday');
 
