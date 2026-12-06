@@ -6,7 +6,7 @@
  * Start of the "passive Zeit" (Bruno stays at home until the pension starts). The day before is his last day at work,
  * that is the one shown on the page. ISO date with timezone offset (+01:00 = German winter time, +02:00 = summer time).
  */
-export const WORK_END_DATE = '2028-11-01T00:00:00+01:00';
+export const WORK_END_DATE = '2028-12-01T00:00:00+01:00';
 
 /** The day Bruno's pension officially starts. */
 export const RETIREMENT_DATE = '2030-11-01T12:00:00+01:00';
