@@ -80,6 +80,90 @@ export function confetti(x: number, y: number, count = 70, spread = 70, power = 
   }
 }
 
+// ----------------------------------------------------------- cursor dodge --
+
+const DODGE_RADIUS = 120;
+
+// Pushes the flyers of a layer out of a circle around the mouse cursor. The
+// offset goes into the `translate` property, which stacks with the CSS
+// animations running on `transform`.
+function avoidCursor(layer: HTMLElement, selector: string): () => void {
+  const flyers = [...layer.querySelectorAll<HTMLElement>(selector)].map((node) => ({
+    node,
+    shape: node.querySelector('svg') ?? node,
+    x: 0,
+    y: 0,
+  }));
+  let pointer: { x: number; y: number } | null = null;
+  let frame = 0;
+  let last = 0;
+
+  const tick = (now: number) => {
+    const ease = 1 - Math.exp(-Math.min(now - last, 100) / 110);
+    last = now;
+    let moving = false;
+    // read all positions first, then write, to avoid layout thrashing
+    const boxes = pointer ? flyers.map((f) => f.shape.getBoundingClientRect()) : [];
+    flyers.forEach((f, i) => {
+      let targetX = 0;
+      let targetY = 0;
+      if (pointer) {
+        const box = boxes[i];
+        // where the flyer would be without its current dodge offset
+        let dx = box.left + box.width / 2 - f.x - pointer.x;
+        let dy = box.top + box.height / 2 - f.y - pointer.y;
+        let dist = Math.hypot(dx, dy);
+        const radius = DODGE_RADIUS + Math.max(box.width, box.height) / 2;
+        if (dist < radius) {
+          if (dist < 1) {
+            // dead centre: keep dodging the way it already went
+            dx = f.x || 1;
+            dy = f.y;
+            dist = Math.hypot(dx, dy);
+          }
+          const push = (radius - dist) * 0.9;
+          targetX = (dx / dist) * push;
+          targetY = (dy / dist) * push;
+        }
+      }
+      f.x += (targetX - f.x) * ease;
+      f.y += (targetY - f.y) * ease;
+      if (Math.abs(f.x) < 0.1 && Math.abs(f.y) < 0.1 && !targetX && !targetY) {
+        f.x = f.y = 0;
+        f.node.style.translate = '';
+      } else {
+        moving = true;
+        f.node.style.translate = `${f.x.toFixed(1)}px ${f.y.toFixed(1)}px`;
+      }
+    });
+    frame = pointer || moving ? requestAnimationFrame(tick) : 0;
+  };
+  const wake = () => {
+    if (!frame) {
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+  };
+  const onMove = (event: PointerEvent) => {
+    if (event.pointerType !== 'mouse') return;
+    pointer = { x: event.clientX, y: event.clientY };
+    wake();
+  };
+  const onLeave = () => {
+    pointer = null;
+  };
+
+  window.addEventListener('pointermove', onMove, { passive: true });
+  document.documentElement.addEventListener('pointerleave', onLeave);
+  window.addEventListener('blur', onLeave);
+  return () => {
+    window.removeEventListener('pointermove', onMove);
+    document.documentElement.removeEventListener('pointerleave', onLeave);
+    window.removeEventListener('blur', onLeave);
+    cancelAnimationFrame(frame);
+  };
+}
+
 // ------------------------------------------------------- snow & christmas --
 
 function snowflakeSvg(variant: number): string {
@@ -109,7 +193,11 @@ function snow(): () => void {
     layer.append(flake);
   }
   document.body.append(layer);
-  return () => layer.remove();
+  const unDodge = avoidCursor(layer, '.snowflake');
+  return () => {
+    unDodge();
+    layer.remove();
+  };
 }
 
 function christmas(): () => void {
@@ -292,9 +380,11 @@ function easter(): () => void {
   }
 
   document.body.append(sky, meadow);
+  const unDodge = avoidCursor(sky, '.butterfly');
   document.body.classList.add('has-meadow');
   const unMessage = setMessage('🐣 Frohe Ostern, Bruno! 🐣');
   return () => {
+    unDodge();
     sky.remove();
     meadow.remove();
     document.body.classList.remove('has-meadow');
@@ -498,12 +588,14 @@ function halloween(): () => void {
     sky.append(bat);
   }
   document.body.append(sky);
+  const unDodge = avoidCursor(sky, '.butterfly');
   document.body.classList.add('is-halloween');
   const unProp = clickableProp('fx-halloween', 'Kürbis erschrecken', PUMPKIN_SVG, '&gt;&gt; Buh! &lt;&lt;', (box) =>
     confetti(box.left + box.width / 2, box.top + box.height * 0.4, isSmall() ? 30 : 50, 60, 0.85, SWEET_SHAPES, 2.2),
   );
   const unMessage = setMessage('🎃 Süßes oder Saures, Bruno! 🎃');
   return () => {
+    unDodge();
     sky.remove();
     document.body.classList.remove('is-halloween');
     unProp();

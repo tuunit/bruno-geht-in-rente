@@ -177,6 +177,9 @@ hr.rainbow {
 
 .peeker.out {
   transform: rotate(var(--turn, 0deg)) translateY(-18%);
+  /* catchable while it is out; the box covers the part still hiding */
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .peeker svg {
