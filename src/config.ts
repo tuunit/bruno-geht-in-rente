@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 
 /** Bruno's last moment at work. ISO date with timezone offset (+01:00 = German winter time, +02:00 = summer time). */
-export const RETIREMENT_DATE = '2030-12-31T12:00:00+01:00';
+export const RETIREMENT_DATE = '2030-11-01T12:00:00+01:00';
 
 /** Bruno's birthday (cake + present). */
 export const BIRTHDAY = { month: 10, day: 6 };
